@@ -24,11 +24,18 @@ jobs:
       - name: Build, with the version from the tag
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then just version="${GITHUB_REF_NAME#v}" zip; else just zip; fi
-      - run: codesign --verify --strict --verbose build/Tuck.app
+      - run: codesign --verify --deep --strict --verbose build/Tuck.app
+      - name: Sign the update and write its feed
+        if: github.ref_type == 'tag'
+        run: just version="${GITHUB_REF_NAME#v}" appcast
+        env:
+          SPARKLE_KEY: ${{ secrets.SPARKLE_KEY }}
       - uses: actions/upload-artifact@v7
         with:
           name: Tuck
-          path: build/Tuck.zip
+          path: |
+            build/Tuck.zip
+            build/feed/appcast.xml
 
   release:
     if: github.ref_type == 'tag'
@@ -43,6 +50,6 @@ jobs:
       - name: Publish, unless `just release` already did
         run: |
           gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" ||
-          gh release create "$GITHUB_REF_NAME" Tuck.zip --repo "$GITHUB_REPOSITORY" --title "Tuck ${GITHUB_REF_NAME#v}" --generate-notes
+          gh release create "$GITHUB_REF_NAME" Tuck.zip feed/appcast.xml --repo "$GITHUB_REPOSITORY" --title "Tuck ${GITHUB_REF_NAME#v}" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
