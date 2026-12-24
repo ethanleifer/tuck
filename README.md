@@ -6,9 +6,10 @@ Tucks menu bar icons away behind a chevron. For macOS 27.
 
 - **Click `›`** to tuck everything to its left. Click `‹`, or the empty bar beside it, to bring it back.
 - **⌘-drag** icons, or the chevron itself, to choose what gets tucked.
-- **Right-click** for the few settings: auto-tuck delay and open at login.
+- **Right-click** for the few settings: auto-tuck delay, automatic updates and open at login.
 
-No settings window, no permissions, no private API, no dependencies.
+No settings window, no permissions, no private API. The only dependency is
+[Sparkle](https://sparkle-project.org), for updates.
 
 ## Install
 
@@ -29,6 +30,10 @@ Releases aren't notarized. If you download the zip in a browser, macOS blocks th
 allow it in System Settings → Privacy & Security.
 
 Quit Ice or any other menu bar manager first.
+
+Tuck checks GitHub for a new release once a day and installs it when you're not using the menu
+bar. It only accepts updates signed with Tuck's key. Turn this off with a right-click. Source
+builds never update themselves.
 
 ## How it works
 
@@ -55,6 +60,7 @@ Tuck sets that width once and macOS animates the fold itself, which is why it's 
 ```sh
 just test   # logic
 just e2e    # drives the real menu bar for about a minute; needs Accessibility and Screen Recording
+just update-test   # updates a copy from a local feed; needs the signing key
 ```
 
 ## Release
@@ -66,6 +72,9 @@ git tag v0.1.0 && git push origin v0.1.0
 ```
 
 If GitHub has no Macs free, `just release 0.1.0` does the same from yours.
+
+Updates are signed with a key kept in the `SPARKLE_KEY` secret and, for local releases, the
+keychain item "Tuck update key". Installed copies only trust that key, so don't lose it.
 
 ## License
 

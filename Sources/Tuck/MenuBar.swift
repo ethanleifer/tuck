@@ -16,6 +16,7 @@ final class MenuBar: NSObject, NSMenuDelegate {
     private var tucked = false
     private var handledPress = false
     private var welcome: Welcome?
+    private var updater: Updater?
 
     /// Menu bar apps are always "in the background", so App Nap would stretch short waits
     /// to a second or more. This doesn't keep the Mac awake.
@@ -45,6 +46,8 @@ final class MenuBar: NSObject, NSMenuDelegate {
 
         NotificationCenter.default.addObserver(
             self, selector: #selector(itemMoved), name: NSWindow.didMoveNotification, object: button.window)
+
+        updater = Updater { [weak self] in self.map { $0.menuBarInUse || $0.welcome != nil } ?? false }
 
         // Item frames are only meaningful once the menu bar has placed them.
         Task {
@@ -266,6 +269,12 @@ final class MenuBar: NSObject, NSMenuDelegate {
         login.target = self
         login.state = Settings.opensAtLogin ? .on : .off
 
+        if let updater {
+            let update = menu.addItem(withTitle: "Update Automatically", action: #selector(toggleUpdates), keyEquivalent: "")
+            update.target = self
+            update.state = updater.isAutomatic ? .on : .off
+        }
+
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Tuck", action: #selector(NSApplication.terminate), keyEquivalent: "q")
 
@@ -291,6 +300,8 @@ final class MenuBar: NSObject, NSMenuDelegate {
             NSAlert(error: error).runModal()
         }
     }
+
+    @objc private func toggleUpdates() { updater?.isAutomatic.toggle() }
 
     // MARK: Appearance
 

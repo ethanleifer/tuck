@@ -1,6 +1,8 @@
 app := "build/Tuck.app"
 
-# Source builds stay at 0.0.0.
+framework := app / "Contents/Frameworks/Sparkle.framework"
+
+# Source builds stay at 0.0.0 and never update themselves.
 version := "0.0.0"
 
 # Swift Testing isn't on the default search path without a full Xcode.
@@ -25,6 +27,13 @@ build:
     plutil -replace CFBundleShortVersionString -string {{version}} {{app}}/Contents/Info.plist
     plutil -replace CFBundleVersion -string {{version}} {{app}}/Contents/Info.plist
     cp Resources/Tuck.icns {{app}}/Contents/Resources/
+    mkdir {{app}}/Contents/Frameworks
+    ditto .build/release/Sparkle.framework {{app}}/Contents/Frameworks/Sparkle.framework
+    # Only sandboxed apps need Sparkle's XPC services.
+    rm -rf {{framework}}/XPCServices {{framework}}/Versions/B/XPCServices
+    codesign --force --sign - {{framework}}/Versions/B/Autoupdate
+    codesign --force --sign - {{framework}}/Versions/B/Updater.app
+    codesign --force --sign - {{framework}}
     codesign --force --sign - {{app}}
 
 # Build and run without installing
@@ -49,9 +58,25 @@ e2e: build
     swiftc scripts/e2e.swift -o build/e2e
     build/e2e "$PWD/{{app}}" build/shots
 
+# Check that Tuck refuses a tampered update and installs a real one, about 40 seconds
+update-test: build
+    scripts/update-test.sh
+
 # Build and zip for release
 zip: build
     ditto -c -k --keepParent {{app}} build/Tuck.zip
+
+# Sign build/Tuck.zip and write the feed that installed copies check
+[private]
+appcast:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    rm -rf build/feed && mkdir -p build/feed && cp build/Tuck.zip build/feed/
+    # GitHub Actions passes the key; on a Mac it comes from the keychain.
+    key="${SPARKLE_KEY:-$(security find-generic-password -s "Tuck update key" -a tuck -w)}"
+    printf %s "$key" | .build/artifacts/sparkle/Sparkle/bin/generate_appcast --ed-key-file - \
+        --download-url-prefix "https://github.com/ethanleifer/tuck/releases/download/v{{version}}/" build/feed
+    grep -q 'sparkle:edSignature' build/feed/appcast.xml
 
 # Publish a release from this Mac, for when GitHub has no Macs free: just release 0.1.0
 release number:
@@ -66,10 +91,11 @@ release number:
     ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null || fail "$tag already exists"
     just test
     just version={{number}} zip
-    codesign --verify --strict {{app}}
+    just version={{number}} appcast
+    codesign --verify --deep --strict {{app}}
     git tag "$tag"
     git push -q origin "$tag"
-    gh release create "$tag" build/Tuck.zip --verify-tag --title "Tuck {{number}}" --generate-notes
+    gh release create "$tag" build/Tuck.zip build/feed/appcast.xml --verify-tag --title "Tuck {{number}}" --generate-notes
 
 # Redraw the app icon
 icon:
