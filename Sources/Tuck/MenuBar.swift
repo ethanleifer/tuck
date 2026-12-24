@@ -276,6 +276,8 @@ final class MenuBar: NSObject, NSMenuDelegate {
         }
 
         menu.addItem(.separator())
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        menu.addItem(withTitle: "Tuck \(version)", action: nil, keyEquivalent: "")
         menu.addItem(withTitle: "Quit Tuck", action: #selector(NSApplication.terminate), keyEquivalent: "q")
 
         chevronItem.menu = menu
