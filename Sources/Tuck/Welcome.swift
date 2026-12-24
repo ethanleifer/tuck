@@ -159,7 +159,7 @@ private struct WelcomeView: View {
 /// A big arrow under the real chevron, for as long as the first step needs it.
 @MainActor
 private final class Pointer {
-    private static let size = NSSize(width: 200, height: 170)
+    private static let size = NSSize(width: 200, height: 220)
     private let panel = NSPanel(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
     private var following: Task<Void, Never>?
 
@@ -191,26 +191,45 @@ private final class Pointer {
     }
 }
 
+/// Tuck's icon turned upright: the chevron, with dots trailing off below.
 private struct PointerView: View {
     let model: WelcomeModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var up = false
 
     var body: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "arrow.up").font(.system(size: 72, weight: .heavy)).foregroundStyle(Color.accentColor)
-            Text(model.tucked ? "Click again" : "Click here")
-                .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
-                .padding(.horizontal, 14).padding(.vertical, 7)
-                .background(Color.accentColor, in: .capsule)
+        VStack(spacing: 0) {
+            UpChevron()
+                .stroke(style: StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round))
+                .frame(width: 48, height: 24)
+                .padding(.bottom, 14)
+            ForEach([0.55, 0.35, 0.18], id: \.self) { opacity in
+                Circle().frame(width: 8).opacity(opacity).padding(.bottom, 7)
+            }
+            Text(model.tucked ? "Click again" : "Click here").font(.system(size: 15, weight: .semibold)).padding(.top, 7)
         }
-        .shadow(color: .black.opacity(0.3), radius: 6, y: 2)
+        .padding(.top, 24)
+        .padding(.bottom, 18)
+        .frame(width: 124)
+        .background(Color(nsColor: .windowBackgroundColor), in: .rect(cornerRadius: 30))
+        .overlay(RoundedRectangle(cornerRadius: 30).strokeBorder(.quaternary))
+        .shadow(color: .black.opacity(0.25), radius: 10, y: 4)
         .padding(.top, 6)
-        .offset(y: up ? 0 : 14)
+        .offset(y: up ? 0 : 10)
         .frame(maxHeight: .infinity, alignment: .top)
         .onAppear {
             guard !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 0.45).repeatForever()) { up = true }
+        }
+    }
+}
+
+private struct UpChevron: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
+            path.addLine(to: CGPoint(x: rect.midX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
         }
     }
 }
