@@ -12,11 +12,23 @@ No settings window, no permissions, no private API, no dependencies.
 
 ## Install
 
+From the latest release:
+
 ```sh
-make install   # builds and copies Tuck.app to /Applications
+gh release download -R ethanleifer/tuck -p Tuck.zip -O /tmp/Tuck.zip
+ditto -xk /tmp/Tuck.zip /Applications && open /Applications/Tuck.app
 ```
 
-Needs only the Xcode Command Line Tools. Quit Ice or any other menu bar manager first.
+Or from source, with only the Xcode Command Line Tools:
+
+```sh
+make install
+```
+
+Releases aren't notarized. If you download the zip in a browser, macOS blocks the first launch;
+allow it in System Settings → Privacy & Security.
+
+Quit Ice or any other menu bar manager first.
 
 ## How it works
 
@@ -43,4 +55,12 @@ Tuck sets that width once and macOS animates the fold itself, which is why it's 
 ```sh
 make test   # logic
 make e2e    # drives the real menu bar for about 40 seconds; needs Accessibility and Screen Recording
+```
+
+## Release
+
+Every push is tested and built by GitHub Actions. Pushing a tag publishes a release:
+
+```sh
+git tag v1.1 && git push origin v1.1
 ```

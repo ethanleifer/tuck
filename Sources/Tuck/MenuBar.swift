@@ -16,6 +16,7 @@ final class MenuBar: NSObject, NSMenuDelegate {
     private var repairing: Task<Void, Never>?
     private var tuckAfterRepair = false
     private var tucked = false
+    private var handledPress = false
 
     /// Menu bar apps are always "in the background", so App Nap would stretch short waits
     /// and animation frames to a second or more. This doesn't keep the Mac awake.
@@ -32,7 +33,7 @@ final class MenuBar: NSObject, NSMenuDelegate {
         let button = chevronItem.button!
         button.target = self
         button.action = #selector(clicked)
-        button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        button.sendAction(on: [.leftMouseDown, .leftMouseUp, .rightMouseUp])
         describe()
 
         hotKey = HotKey { [weak self] in self?.toggle() }
@@ -205,11 +206,27 @@ final class MenuBar: NSObject, NSMenuDelegate {
 
     // MARK: Events
 
+    /// Toggles on press, not release: the system's fold has a fixed speed, so start it sooner.
     @objc private func clicked() {
         let event = NSApp.currentEvent
-        if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true {
+        let handledOnPress = handledPress
+        handledPress = false
+
+        switch event?.type {
+        case .rightMouseUp:
             showMenu()
-        } else {
+        case .leftMouseDown where event?.modifierFlags.contains(.command) == true:
+            handledPress = true // the start of a ⌘-drag
+        case .leftMouseDown where event?.modifierFlags.contains(.control) == true:
+            break // the menu opens on release
+        case .leftMouseDown:
+            handledPress = true
+            toggle()
+        case .leftMouseUp where handledOnPress:
+            break
+        case .leftMouseUp where event?.modifierFlags.contains(.control) == true:
+            showMenu()
+        default:
             toggle()
         }
     }

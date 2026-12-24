@@ -8,7 +8,7 @@ TESTFLAGS := -Xswiftc -F$(CLT)/Frameworks -Xlinker -F$(CLT)/Frameworks \
 	-Xlinker -rpath -Xlinker $(CLT)/Frameworks -Xlinker -rpath -Xlinker $(CLT)/usr/lib
 endif
 
-.PHONY: app run install test e2e clean
+.PHONY: app run install zip test e2e clean
 
 app: Resources/Tuck.icns
 	swift build -c release
@@ -28,6 +28,9 @@ install: app
 	rm -rf $(DEST)/Tuck.app
 	ditto $(APP) $(DEST)/Tuck.app
 	open $(DEST)/Tuck.app
+
+zip: app
+	ditto -c -k --keepParent $(APP) build/Tuck.zip
 
 test:
 	swift test --scratch-path .build/tests $(TESTFLAGS)

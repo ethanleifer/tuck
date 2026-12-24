@@ -7,7 +7,7 @@ final class Chevron {
     private var bend: CGFloat
     private var animation: Task<Void, Never>?
 
-    private static let duration: TimeInterval = 0.28 // matches the system's own fold
+    private static let duration: TimeInterval = 0.14 // ahead of the system's own fold, so a press feels instant
 
     init(button: NSStatusBarButton, tucked: Bool) {
         self.button = button
