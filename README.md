@@ -59,11 +59,13 @@ just e2e    # drives the real menu bar for about a minute; needs Accessibility a
 
 ## Release
 
-Every push is tested and built by GitHub Actions. Pushing a tag publishes a release:
+Every push to main is tested and built by GitHub Actions. Pushing a tag publishes a release:
 
 ```sh
-git tag v1.1 && git push origin v1.1
+git tag v0.1.0 && git push origin v0.1.0
 ```
+
+If GitHub has no Macs free, `just release 0.1.0` does the same from yours.
 
 ## License
 

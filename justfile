@@ -1,5 +1,8 @@
 app := "build/Tuck.app"
 
+# Source builds stay at 0.0.0.
+version := "0.0.0"
+
 # Swift Testing isn't on the default search path without a full Xcode.
 clt := "/Library/Developer/CommandLineTools"
 frameworks := clt / "Library/Developer/Frameworks"
@@ -19,6 +22,8 @@ build:
     mkdir -p {{app}}/Contents/MacOS {{app}}/Contents/Resources
     cp .build/release/Tuck {{app}}/Contents/MacOS/
     cp Resources/Info.plist {{app}}/Contents/
+    plutil -replace CFBundleShortVersionString -string {{version}} {{app}}/Contents/Info.plist
+    plutil -replace CFBundleVersion -string {{version}} {{app}}/Contents/Info.plist
     cp Resources/Tuck.icns {{app}}/Contents/Resources/
     codesign --force --sign - {{app}}
 
@@ -47,6 +52,24 @@ e2e: build
 # Build and zip for release
 zip: build
     ditto -c -k --keepParent {{app}} build/Tuck.zip
+
+# Publish a release from this Mac, for when GitHub has no Macs free: just release 0.1.0
+release number:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    fail() { echo "error: $1" >&2; exit 1; }
+    tag="v{{number}}"
+    [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "use a version like 0.1.0"
+    git fetch -q --tags origin main
+    [ -z "$(git status --porcelain)" ] || fail "commit or discard your changes first"
+    [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || fail "releases come from an up-to-date main"
+    ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null || fail "$tag already exists"
+    just test
+    just version={{number}} zip
+    codesign --verify --strict {{app}}
+    git tag "$tag"
+    git push -q origin "$tag"
+    gh release create "$tag" build/Tuck.zip --verify-tag --title "Tuck {{number}}" --generate-notes
 
 # Redraw the app icon
 icon:
