@@ -64,3 +64,7 @@ Every push is tested and built by GitHub Actions. Pushing a tag publishes a rele
 ```sh
 git tag v1.1 && git push origin v1.1
 ```
+
+## License
+
+[MIT](LICENSE)
