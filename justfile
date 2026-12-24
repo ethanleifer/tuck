@@ -38,7 +38,7 @@ install: build
 test:
     swift test --scratch-path .build/tests {{test_flags}}
 
-# Drive the real menu bar for about 40 seconds; needs Accessibility and Screen Recording
+# Drive the real menu bar for about a minute; needs Accessibility and Screen Recording
 e2e: build
     mkdir -p build/shots
     swiftc scripts/e2e.swift -o build/e2e
