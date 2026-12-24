@@ -9,7 +9,7 @@ enum Settings {
         // Drop the 16pt the system pads around every status item, for this app only, so the
         // spacer takes no room and nothing shifts when it moves. Read at the first item.
         defaults.register(defaults: ["NSStatusItemSpacing": 0, "NSStatusItemSelectionPadding": 0])
-        defaults.register(defaults: ["tucked": false, "autoTuckDelay": 10.0, "hotKey": true, "slot": 10_000.0])
+        defaults.register(defaults: ["tucked": false, "autoTuckDelay": 10.0, "slot": 10_000.0])
     }
 
     static var tucked: Bool {
@@ -32,11 +32,6 @@ enum Settings {
     static var autoTuckDelay: TimeInterval {
         get { defaults.double(forKey: "autoTuckDelay") }
         set { defaults.set(newValue, forKey: "autoTuckDelay") }
-    }
-
-    static var hotKey: Bool {
-        get { defaults.bool(forKey: "hotKey") }
-        set { defaults.set(newValue, forKey: "hotKey") }
     }
 
     static var welcomed: Bool {
