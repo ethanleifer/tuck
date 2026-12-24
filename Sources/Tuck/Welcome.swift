@@ -22,6 +22,7 @@ final class Welcome: NSObject, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         window.delegate = self
         window.contentViewController = NSHostingController(rootView: WelcomeView(model: model) { [weak window] in window?.close() })
+        window.setContentSize(NSSize(width: 480, height: 380)) // SwiftUI sizes it too late to center
         window.center()
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
