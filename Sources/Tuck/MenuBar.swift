@@ -15,6 +15,7 @@ final class MenuBar: NSObject, NSMenuDelegate {
     private var tuckAfterRepair = false
     private var tucked = false
     private var handledPress = false
+    private var welcome: Welcome?
 
     /// Menu bar apps are always "in the background", so App Nap would stretch short waits
     /// to a second or more. This doesn't keep the Mac awake.
@@ -48,7 +49,7 @@ final class MenuBar: NSObject, NSMenuDelegate {
         // Item frames are only meaningful once the menu bar has placed them.
         Task {
             try? await Task.sleep(for: .milliseconds(600))
-            if !Settings.welcomed { welcome() }
+            if !Settings.welcomed { showWelcome() }
             if Settings.tucked {
                 tuck()
             } else if arrangement != .ready {
@@ -84,6 +85,7 @@ final class MenuBar: NSObject, NSMenuDelegate {
         tucked = value
         Settings.tucked = value
         describe()
+        welcome?.toggled(tucked: value)
     }
 
     private func fold() {
@@ -181,7 +183,7 @@ final class MenuBar: NSObject, NSMenuDelegate {
     private func scheduleAutoTuck() {
         autoTuck?.cancel()
         let delay = Settings.autoTuckDelay
-        guard delay > 0, !tucked else { return }
+        guard delay > 0, !tucked, welcome == nil else { return }
         autoTuck = Task {
             repeat { try? await Task.sleep(for: .seconds(delay)) } while !Task.isCancelled && menuBarInUse
             if !Task.isCancelled { tuck() }
@@ -291,35 +293,13 @@ final class MenuBar: NSObject, NSMenuDelegate {
         chevronItem.button?.setAccessibilityLabel(tucked ? "Show menu bar icons" : "Tuck menu bar icons")
     }
 
-    private func welcome() {
-        guard let button = chevronItem.button else { return }
-        Settings.welcomed = true
-
-        let title = NSTextField(labelWithString: "Icons left of the chevron tuck away.")
-        title.font = .systemFont(ofSize: 13, weight: .semibold)
-        let body = NSTextField(wrappingLabelWithString: "Hold ⌘ and drag icons, or the chevron itself, to choose which.")
-        body.textColor = .secondaryLabelColor
-        body.preferredMaxLayoutWidth = 250
-        let stack = NSStackView(views: [title, body])
-        stack.orientation = .vertical
-        stack.alignment = .leading
-        stack.spacing = 4
-        stack.translatesAutoresizingMaskIntoConstraints = false
-
-        let content = NSView()
-        content.addSubview(stack)
-        NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: content.topAnchor, constant: 14),
-            stack.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -14),
-            stack.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 16),
-            stack.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -16),
-        ])
-
-        let popover = NSPopover()
-        popover.behavior = .transient
-        popover.contentViewController = NSViewController()
-        popover.contentViewController?.view = content
-        popover.contentSize = content.fittingSize
-        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+    /// Shown once. Icons stay put while it's open unless the chevron is clicked.
+    private func showWelcome() {
+        welcome = Welcome { [weak self] in
+            guard let self else { return }
+            welcome = nil
+            Settings.welcomed = true
+            scheduleAutoTuck()
+        }
     }
 }

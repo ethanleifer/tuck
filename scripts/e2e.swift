@@ -46,6 +46,19 @@ func press() {
         if let label = label as? String, label.hasSuffix("menu bar icons") { AXUIElementPerformAction(item, "AXPress" as CFString) }
     }
 }
+func attribute(_ e: AXUIElement, _ name: String) -> CFTypeRef? { var v: CFTypeRef?; AXUIElementCopyAttributeValue(e, name as CFString, &v); return v }
+func windows() -> [AXUIElement] { tuckPID().flatMap { attribute(AXUIElementCreateApplication($0), "AXWindows") as? [AXUIElement] } ?? [] }
+func everything(in e: AXUIElement) -> [AXUIElement] { [e] + ((attribute(e, "AXChildren") as? [AXUIElement]) ?? []).flatMap(everything) }
+func window(shows text: String) -> Bool { windows().flatMap(everything).contains { attribute($0, "AXValue") as? String == text } }
+func click(_ title: String) {
+    let named = windows().flatMap(everything).first { e in ["AXTitle", "AXDescription"].contains { attribute(e, $0) as? String == title } }
+    if let named { AXUIElementPerformAction(named, "AXPress" as CFString) } else { check(false, "finds \(title)") }
+}
+func shotWindow(_ name: String) {
+    let list = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
+    let mine = list.first { $0[kCGWindowOwnerPID as String] as? pid_t == tuckPID() && $0[kCGWindowLayer as String] as? Int == 0 }
+    if let number = mine?[kCGWindowNumber as String] as? Int { sh("/usr/sbin/screencapture", "-x", "-o", "-l\(number)", "\(shots)/\(name).png") }
+}
 func shot(_ name: String, _ h: Int = 39) { let w = Int(NSScreen.screens[0].frame.width); sh("/usr/sbin/screencapture", "-x", "-R\(w / 2),0,\(w / 2),\(h)", "\(shots)/\(name).png") }
 func instances() -> Int { NSRunningApplication.runningApplications(withBundleIdentifier: id).count }
 func quit() { sh("/usr/bin/pkill", "-x", "Tuck"); wait(0.8) }
@@ -55,9 +68,15 @@ func pref(_ key: String, _ type: String, _ value: String) { sh("/usr/bin/default
 let saved = "\(shots)/preferences.plist"
 let hadPreferences = sh("/usr/bin/defaults", "export", id, saved) == 0
 quit(); sh("/usr/bin/defaults", "delete", id)
-launch(); shot("1-welcome", 140)
+pref("autoTuckDelay", "-float", "2"); launch()
 check(chevron() != nil, "first launch shows chevron")
-quit()
+check(window(shows: "Tuck your icons away"), "welcome opens"); shotWindow("1a-try")
+press(); wait(1); check(window(shows: "And they’re gone"), "welcome follows the chevron"); shotWindow("1b-gone")
+press(); wait(1.8); check(window(shows: "Choose what hides"), "using the chevron moves on"); shotWindow("1c-choose")
+wait(2.5); check(chevron().map { left(of: $0.minX) } ?? 0 > 0, "icons stay put during welcome")
+click("Continue"); wait(1); check(window(shows: "Tuck is ready"), "offers to open at login"); shotWindow("1d-ready")
+click("Start Using Tuck"); wait(0.8); check(windows().isEmpty, "welcome closes")
+quit(); launch(); check(windows().isEmpty, "welcome shows once"); quit()
 
 // A slot that is certainly wrong: launching has to find the right one.
 pref("slot", "-float", "50"); pref("spacerGeneration", "-int", "\(Int(Date().timeIntervalSince1970))")

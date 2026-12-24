@@ -54,7 +54,7 @@ Tuck sets that width once and macOS animates the fold itself, which is why it's 
 
 ```sh
 just test   # logic
-just e2e    # drives the real menu bar for about 40 seconds; needs Accessibility and Screen Recording
+just e2e    # drives the real menu bar for about a minute; needs Accessibility and Screen Recording
 ```
 
 ## Release
