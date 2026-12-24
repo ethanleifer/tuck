@@ -7,7 +7,6 @@ import TuckCore
 final class MenuBar: NSObject, NSMenuDelegate {
     private var chevronItem: NSStatusItem
     private var spacerItem: NSStatusItem
-    private var chevron: Chevron
     private var hotKey: HotKey?
     private var clickMonitor: Any?
     private var verification: Task<Void, Never>?
@@ -19,7 +18,7 @@ final class MenuBar: NSObject, NSMenuDelegate {
     private var handledPress = false
 
     /// Menu bar apps are always "in the background", so App Nap would stretch short waits
-    /// and animation frames to a second or more. This doesn't keep the Mac awake.
+    /// to a second or more. This doesn't keep the Mac awake.
     private let activity = ProcessInfo.processInfo.beginActivity(
         options: .userInitiatedAllowingIdleSystemSleep, reason: "Responding to the menu bar")
 
@@ -27,7 +26,6 @@ final class MenuBar: NSObject, NSMenuDelegate {
         Settings.registerDefaults()
         chevronItem = Self.makeItem("chevron", length: 28)
         spacerItem = Self.makeSpacer(at: Settings.slot)
-        chevron = Chevron(button: chevronItem.button!, tucked: false)
         super.init()
 
         let button = chevronItem.button!
@@ -89,7 +87,6 @@ final class MenuBar: NSObject, NSMenuDelegate {
     private func setTucked(_ value: Bool) {
         tucked = value
         Settings.tucked = value
-        chevron.set(tucked: value)
         describe()
     }
 
@@ -300,9 +297,10 @@ final class MenuBar: NSObject, NSMenuDelegate {
         }
     }
 
-    // MARK: Words
+    // MARK: Appearance
 
     private func describe() {
+        chevronItem.button?.image = tucked ? Chevron.tucked : Chevron.open
         chevronItem.button?.setAccessibilityLabel(tucked ? "Show menu bar icons" : "Tuck menu bar icons")
     }
 
