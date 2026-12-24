@@ -1,0 +1,46 @@
+<img src="Resources/icon.png" width="96" alt="">
+
+# Tuck
+
+Tucks menu bar icons away behind a chevron. For macOS 27.
+
+- **Click `›`** to tuck everything to its left. Click `‹`, or the empty bar beside it, to bring it back.
+- **⌘-drag** icons, or the chevron itself, to choose what gets tucked.
+- **Right-click** for the few settings: auto-tuck delay, the ⌃⌥⌘M shortcut, open at login.
+
+No settings window, no permissions, no private API, no dependencies.
+
+## Install
+
+```sh
+make install   # builds and copies Tuck.app to /Applications
+```
+
+Needs only the Xcode Command Line Tools. Quit Ice or any other menu bar manager first.
+
+## How it works
+
+macOS 27 draws the menu bar in one window, which broke the old trick of pushing icons away
+with an enormous status item: anything wider than half the screen is now thrown out of the
+layout. A spacer between about 3/8 and 1/2 of the screen still works, though. It folds
+everything to its left, without the system's own `«` button.
+
+Tuck sets that width once and macOS animates the fold itself, which is why it's smooth.
+
+- [`Fold.swift`](Sources/TuckCore/Fold.swift): the widths, and the search that keeps the spacer beside the chevron
+- [`MenuBar.swift`](Sources/Tuck/MenuBar.swift): the two status items and everything that happens to them
+
+## Limits
+
+- The widths were measured on 27.2 on one 2056pt built-in display. Tuck notices when a fold
+  fails and retries narrower, but external displays are untested. With displays of different
+  widths, the wider one may show `«`.
+- This relies on undocumented layout behaviour, so a macOS update can break it. Quitting Tuck
+  always brings every icon back.
+
+## Test
+
+```sh
+make test   # logic
+make e2e    # drives the real menu bar for about 40 seconds; needs Accessibility and Screen Recording
+```
