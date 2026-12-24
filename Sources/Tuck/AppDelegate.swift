@@ -8,9 +8,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         bar = MenuBar()
     }
 
-    /// Opening Tuck again from Finder or Spotlight reveals everything.
+    /// Opening Tuck again from Finder or Spotlight reveals everything, and the welcome if it's unfinished.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        bar?.reveal()
+        bar?.reopen()
         return false
     }
 }

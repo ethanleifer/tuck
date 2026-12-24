@@ -73,6 +73,12 @@ final class MenuBar: NSObject, NSMenuDelegate {
         }
     }
 
+    /// Opening Tuck again, from Finder or Spotlight.
+    func reopen() {
+        reveal()
+        welcome?.show()
+    }
+
     func reveal() {
         verification?.cancel()
         tuckAfterRepair = false
@@ -295,7 +301,7 @@ final class MenuBar: NSObject, NSMenuDelegate {
 
     /// Shown once. Icons stay put while it's open unless the chevron is clicked.
     private func showWelcome() {
-        welcome = Welcome { [weak self] in
+        welcome = Welcome(chevron: { [weak self] in self?.chevronItem.button?.window?.frame }) { [weak self] in
             guard let self else { return }
             welcome = nil
             Settings.welcomed = true

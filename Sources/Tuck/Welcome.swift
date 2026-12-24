@@ -7,9 +7,11 @@ import SwiftUI
 final class Welcome: NSObject, NSWindowDelegate {
     private let window: NSWindow
     private let model = WelcomeModel()
+    private let pointer: Pointer
     private let onClose: () -> Void
 
-    init(onClose: @escaping () -> Void) {
+    init(chevron: @escaping () -> NSRect?, onClose: @escaping () -> Void) {
+        pointer = Pointer(model: model, chevron: chevron)
         self.onClose = onClose
         window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: true)
         super.init()
@@ -20,19 +22,28 @@ final class Welcome: NSObject, NSWindowDelegate {
         window.standardWindowButton(.miniaturizeButton)?.isHidden = true
         window.standardWindowButton(.zoomButton)?.isHidden = true
         window.isReleasedWhenClosed = false
+        window.level = .floating // without a Dock icon, a window that slips behind others is lost
         window.delegate = self
         window.contentViewController = NSHostingController(rootView: WelcomeView(model: model) { [weak window] in window?.close() })
         window.setContentSize(NSSize(width: 480, height: 380)) // SwiftUI sizes it too late to center
         window.center()
+        show()
+    }
+
+    func show() {
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
     }
 
     func toggled(tucked: Bool) { model.toggled(tucked: tucked) }
 
     /// The answer may have changed in System Settings.
     func windowDidBecomeKey(_ notification: Notification) { model.login = SMAppService.mainApp.status }
-    func windowWillClose(_ notification: Notification) { onClose() }
+    func windowWillClose(_ notification: Notification) {
+        pointer.close()
+        onClose()
+    }
 }
 
 @MainActor @Observable
@@ -142,6 +153,84 @@ private struct WelcomeView: View {
         .padding(.top, 64)
         .padding(.bottom, 36)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// A big arrow under the real chevron, for as long as the first step needs it.
+@MainActor
+private final class Pointer {
+    private static let size = NSSize(width: 200, height: 220)
+    private let panel = NSPanel(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+    private var following: Task<Void, Never>?
+
+    init(model: WelcomeModel, chevron: @escaping () -> NSRect?) {
+        panel.level = .statusBar
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.ignoresMouseEvents = true
+        panel.hidesOnDeactivate = false
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.contentView = NSHostingView(rootView: PointerView(model: model).frame(width: Self.size.width, height: Self.size.height))
+        // The chevron can shift as other icons come and go.
+        following = Task { [panel] in
+            while !Task.isCancelled, model.step == .tryIt {
+                if let frame = chevron() {
+                    panel.setFrameOrigin(NSPoint(x: frame.midX - Self.size.width / 2, y: frame.minY - Self.size.height))
+                    panel.orderFrontRegardless()
+                }
+                try? await Task.sleep(for: .milliseconds(200))
+            }
+            panel.orderOut(nil)
+        }
+    }
+
+    func close() {
+        following?.cancel()
+        panel.orderOut(nil)
+    }
+}
+
+/// Tuck's icon turned upright: the chevron, with dots trailing off below.
+private struct PointerView: View {
+    let model: WelcomeModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var up = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            UpChevron()
+                .stroke(style: StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round))
+                .frame(width: 48, height: 24)
+                .padding(.bottom, 14)
+            ForEach([0.55, 0.35, 0.18], id: \.self) { opacity in
+                Circle().frame(width: 8).opacity(opacity).padding(.bottom, 7)
+            }
+            Text(model.tucked ? "Click again" : "Click here").font(.system(size: 15, weight: .semibold)).padding(.top, 7)
+        }
+        .padding(.top, 24)
+        .padding(.bottom, 18)
+        .frame(width: 124)
+        .background(Color(nsColor: .windowBackgroundColor), in: .rect(cornerRadius: 30))
+        .overlay(RoundedRectangle(cornerRadius: 30).strokeBorder(.quaternary))
+        .shadow(color: .black.opacity(0.25), radius: 10, y: 4)
+        .padding(.top, 6)
+        .offset(y: up ? 0 : 10)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 0.45).repeatForever()) { up = true }
+        }
+    }
+}
+
+private struct UpChevron: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
+            path.addLine(to: CGPoint(x: rect.midX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        }
     }
 }
 
