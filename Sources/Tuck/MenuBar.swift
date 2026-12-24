@@ -7,7 +7,6 @@ import TuckCore
 final class MenuBar: NSObject, NSMenuDelegate {
     private var chevronItem: NSStatusItem
     private var spacerItem: NSStatusItem
-    private var hotKey: HotKey?
     private var clickMonitor: Any?
     private var verification: Task<Void, Never>?
     private var autoTuck: Task<Void, Never>?
@@ -33,9 +32,6 @@ final class MenuBar: NSObject, NSMenuDelegate {
         button.action = #selector(clicked)
         button.sendAction(on: [.leftMouseDown, .leftMouseUp, .rightMouseUp])
         describe()
-
-        hotKey = HotKey { [weak self] in self?.toggle() }
-        hotKey?.isEnabled = Settings.hotKey
 
         clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
             // Without a window, the event's location is in screen coordinates.
@@ -258,10 +254,6 @@ final class MenuBar: NSObject, NSMenuDelegate {
         }
         menu.addItem(withTitle: "Tuck Automatically", action: nil, keyEquivalent: "").submenu = submenu
 
-        let shortcut = menu.addItem(withTitle: "Use Shortcut ⌃⌥⌘M", action: #selector(toggleHotKey), keyEquivalent: "")
-        shortcut.target = self
-        shortcut.state = Settings.hotKey ? .on : .off
-
         let login = menu.addItem(withTitle: "Open at Login", action: #selector(toggleLogin), keyEquivalent: "")
         login.target = self
         login.state = Settings.opensAtLogin ? .on : .off
@@ -281,11 +273,6 @@ final class MenuBar: NSObject, NSMenuDelegate {
     @objc private func pickDelay(_ sender: NSMenuItem) {
         Settings.autoTuckDelay = sender.representedObject as? TimeInterval ?? 0
         scheduleAutoTuck()
-    }
-
-    @objc private func toggleHotKey() {
-        Settings.hotKey.toggle()
-        hotKey?.isEnabled = Settings.hotKey
     }
 
     @objc private func toggleLogin() {
