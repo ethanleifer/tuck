@@ -56,7 +56,7 @@ func click(_ title: String) {
 }
 func shotWindow(_ name: String) {
     let list = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
-    let mine = list.first { $0[kCGWindowOwnerPID as String] as? pid_t == tuckPID() && $0[kCGWindowLayer as String] as? Int == 0 }
+    let mine = list.first { $0[kCGWindowOwnerPID as String] as? pid_t == tuckPID() && $0[kCGWindowLayer as String] as? Int == Int(CGWindowLevelForKey(.floatingWindow)) }
     if let number = mine?[kCGWindowNumber as String] as? Int { sh("/usr/sbin/screencapture", "-x", "-o", "-l\(number)", "\(shots)/\(name).png") }
 }
 func shot(_ name: String, _ h: Int = 39) { let w = Int(NSScreen.screens[0].frame.width); sh("/usr/sbin/screencapture", "-x", "-R\(w / 2),0,\(w / 2),\(h)", "\(shots)/\(name).png") }
