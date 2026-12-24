@@ -19,10 +19,10 @@ gh release download -R ethanleifer/tuck -p Tuck.zip -O /tmp/Tuck.zip
 ditto -xk /tmp/Tuck.zip /Applications && open /Applications/Tuck.app
 ```
 
-Or from source, with only the Xcode Command Line Tools:
+Or from source, with the Xcode Command Line Tools and [just](https://just.systems):
 
 ```sh
-make install
+just install
 ```
 
 Releases aren't notarized. If you download the zip in a browser, macOS blocks the first launch;
@@ -53,8 +53,8 @@ Tuck sets that width once and macOS animates the fold itself, which is why it's 
 ## Test
 
 ```sh
-make test   # logic
-make e2e    # drives the real menu bar for about 40 seconds; needs Accessibility and Screen Recording
+just test   # logic
+just e2e    # drives the real menu bar for about 40 seconds; needs Accessibility and Screen Recording
 ```
 
 ## Release

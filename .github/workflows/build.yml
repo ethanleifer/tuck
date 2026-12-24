@@ -15,13 +15,14 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - run: make test
+      - run: brew install just
+      - run: just test
       - name: Set version from tag
         if: github.ref_type == 'tag'
         run: |
           plutil -replace CFBundleShortVersionString -string "${GITHUB_REF_NAME#v}" Resources/Info.plist
           plutil -replace CFBundleVersion -string "$GITHUB_RUN_NUMBER" Resources/Info.plist
-      - run: make zip
+      - run: just zip
       - run: codesign --verify --strict --verbose build/Tuck.app
       - uses: actions/upload-artifact@v7
         with:
