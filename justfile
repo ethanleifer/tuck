@@ -29,8 +29,12 @@ build:
     cp Resources/Tuck.icns {{app}}/Contents/Resources/
     mkdir {{app}}/Contents/Frameworks
     ditto .build/release/Sparkle.framework {{app}}/Contents/Frameworks/Sparkle.framework
-    # Only sandboxed apps need Sparkle's XPC services.
+    # Only sandboxed apps need Sparkle's XPC services, and only compilers its headers.
     rm -rf {{framework}}/XPCServices {{framework}}/Versions/B/XPCServices
+    rm -rf {{framework}}/{Headers,PrivateHeaders,Modules} {{framework}}/Versions/B/{Headers,PrivateHeaders,Modules}
+    # Tuck is built for one architecture; Sparkle comes with two.
+    for binary in Sparkle Autoupdate Updater.app/Contents/MacOS/Updater; do \
+        lipo {{framework}}/Versions/B/$binary -thin `uname -m` -output {{framework}}/Versions/B/$binary; done
     codesign --force --sign - {{framework}}/Versions/B/Autoupdate
     codesign --force --sign - {{framework}}/Versions/B/Updater.app
     codesign --force --sign - {{framework}}
