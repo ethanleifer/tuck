@@ -24,6 +24,12 @@ final class Updater: NSObject, SPUUpdaterDelegate {
         }
     }
 
+    /// False while a check is already running.
+    var canCheck: Bool { controller.updater.canCheckForUpdates }
+
+    /// Checks now and shows the result, in Sparkle's own windows.
+    func check() { controller.updater.checkForUpdates() }
+
     /// Sparkle would wait for Tuck to quit, which a menu bar app rarely does. Relaunch when
     /// the menu bar is idle instead; tucked icons are tucked again on launch.
     func updater(_ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem, immediateInstallationBlock install: @escaping () -> Void) -> Bool {

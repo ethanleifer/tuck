@@ -273,6 +273,8 @@ final class MenuBar: NSObject, NSMenuDelegate {
             let update = menu.addItem(withTitle: "Update Automatically", action: #selector(toggleUpdates), keyEquivalent: "")
             update.target = self
             update.state = updater.isAutomatic ? .on : .off
+            let check = menu.addItem(withTitle: "Check for Updates…", action: updater.canCheck ? #selector(checkForUpdates) : nil, keyEquivalent: "")
+            check.target = self
         }
 
         menu.addItem(.separator())
@@ -304,6 +306,11 @@ final class MenuBar: NSObject, NSMenuDelegate {
     }
 
     @objc private func toggleUpdates() { updater?.isAutomatic.toggle() }
+
+    @objc private func checkForUpdates() {
+        NSApp.activate() // or the result can open behind other windows
+        updater?.check()
+    }
 
     // MARK: Appearance
 
