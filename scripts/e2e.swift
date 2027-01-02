@@ -96,7 +96,8 @@ for i in 1...3 { press(); wait(1); expect(tucked: false, "reveals (\(i))"); pres
 for _ in 1...5 { press(); wait(0.09) }; wait(1.2); expect(tucked: false, "survives rapid presses")
 press(); wait(1); quit(); launch(); wait(0.5); expect(tucked: true, "relaunch stays tucked")
 let total = left(of: 10_000) + before
-quit(); wait(0.5); check(left(of: 10_000) == total, "quitting gives icons back", "\(left(of: 10_000)) of \(total)")
+// On a full bar, quitting also makes room for one more.
+quit(); wait(0.5); check(left(of: 10_000) >= total, "quitting gives icons back", "\(left(of: 10_000)) of \(total)")
 pref("tucked", "-bool", "true"); pref("autoTuckDelay", "-float", "5"); launch(); press(); wait(1); expect(tucked: false, "opens")
 wait(6); expect(tucked: true, "tucks itself away (keep the pointer off the menu bar)")
 quit()

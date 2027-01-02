@@ -12,6 +12,8 @@ final class MenuBar: NSObject, NSMenuDelegate {
     private var autoTuck: Task<Void, Never>?
     private var settling: Task<Void, Never>?
     private var repairing: Task<Void, Never>?
+    private var rescuing: Task<Void, Never>?
+    private var lastRescue = Date.distantPast
     private var tuckAfterRepair = false
     private var tucked = false
     private var handledPress = false
@@ -46,6 +48,10 @@ final class MenuBar: NSObject, NSMenuDelegate {
 
         NotificationCenter.default.addObserver(
             self, selector: #selector(itemMoved), name: NSWindow.didMoveNotification, object: button.window)
+
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(chevronVisibilityChanged),
+            name: NSWindow.didChangeOcclusionStateNotification, object: button.window)
 
         updater = Updater { [weak self] in self.map { $0.menuBarInUse || $0.welcome != nil } ?? false }
 
@@ -118,10 +124,41 @@ final class MenuBar: NSObject, NSMenuDelegate {
         }
     }
 
+    // MARK: Never losing the chevron
+
+    private var chevronIsVisible: Bool {
+        chevronItem.button?.window?.occlusionState.contains(.visible) == true
+    }
+
+    /// If the spacer ends up right of the chevron, a fold hides the chevron too, leaving
+    /// nothing to click. Unfold to see whether that's why it went.
+    @objc private func chevronVisibilityChanged() {
+        guard tucked, rescuing == nil, !chevronIsVisible else { return }
+        verification?.cancel()
+        spacerItem.length = 0
+        rescuing = Task {
+            try? await Task.sleep(for: .milliseconds(400))
+            rescuing = nil
+            guard tucked else { return }
+            guard chevronIsVisible else { return fold() } // the whole menu bar is hidden, as in full screen
+            let again = Date.now.timeIntervalSince(lastRescue) < 10
+            lastRescue = .now
+            reveal()
+            if again { autoTuck?.cancel() } else { repair(thenTuck: true) }
+        }
+    }
+
     // MARK: Keeping the spacer beside the chevron
 
-    private var arrangement: Arrangement {
+    /// A new item has no place on the bar for a moment.
+    private var spacerIsPlaced: Bool {
         guard let spacer = spacerItem.button?.window?.frame,
+              let chevron = chevronItem.button?.window?.frame else { return false }
+        return spacer.minY == chevron.minY && spacer.height > 0
+    }
+
+    private var arrangement: Arrangement {
+        guard spacerIsPlaced, let spacer = spacerItem.button?.window?.frame,
               let chevron = chevronItem.button?.window?.frame else { return .swapped }
         return Arrangement(spacer: spacer, chevron: chevron)
     }
@@ -149,6 +186,7 @@ final class MenuBar: NSObject, NSMenuDelegate {
             while let position = search.next {
                 moveSpacer(to: position)
                 try? await Task.sleep(for: .milliseconds(250))
+                for _ in 0..<20 where !spacerIsPlaced { try? await Task.sleep(for: .milliseconds(50)) }
                 search.record(arrangement)
             }
             if let found = search.found { Settings.slot = found }
