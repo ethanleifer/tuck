@@ -6,7 +6,7 @@ Tucks menu bar icons away behind a chevron. For macOS 27.
 
 - **Click `›`** to tuck everything to its left. Click `‹`, or the empty bar beside it, to bring it back.
 - **⌘-drag** icons, or the chevron itself, to choose what gets tucked.
-- **Right-click** for the few settings: auto-tuck delay, automatic updates and open at login.
+- **Right-click** for the few settings: auto-tuck delay, updates and open at login.
 
 No settings window, no permissions, no private API. The only dependency is
 [Sparkle](https://sparkle-project.org), for updates.
